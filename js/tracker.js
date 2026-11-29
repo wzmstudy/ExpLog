@@ -29292,7 +29292,7 @@ async function scan() {
     const digit = buffItems.filter((x) => /^[2-9]$/.test(x.text.trim()) && x.score >= 0.6).sort((a, b) => b.score - a.score)[0];
     const eightFallback = icon && results[results.length - 1].items.some((x) => x.text.trim().toUpperCase() === "B" && x.score >= 0.3);
     const seconds = digit ? Number(digit.text.trim()) : eightFallback ? 8 : null;
-    await dotnet.invokeMethodAsync("OnOcr", {
+    const reading = {
       barText: textOf(results[0]),
       panelVisible,
       panelLevelText: panelVisible ? textOf(results[1]) : "",
@@ -29300,12 +29300,21 @@ async function scan() {
       goldText: regions.gold ? textOf(results[panelVisible ? 3 : 1]) : "",
       prayerSeconds: seconds,
       readAt: (/* @__PURE__ */ new Date()).toISOString()
-    });
+    };
+    await dotnet.invokeMethodAsync("OnOcr", reading);
+    return reading;
   } catch (e) {
     await dotnet.invokeMethodAsync("OnError", String(e?.message || e));
   } finally {
     busy = false;
   }
+}
+async function scanFresh() {
+  for (let i = 0; busy && i < 30; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  if (busy) throw new Error("\u8BC6\u522B\u4ECD\u5728\u8FDB\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+  const reading = await scan();
+  if (!reading) throw new Error("\u672A\u53D6\u5F97\u65B0\u7684\u89D2\u8272\u8BFB\u6570\uFF0C\u8BF7\u786E\u8BA4\u6E38\u620F\u753B\u9762\u548C\u6846\u9009\u533A\u57DF\u3002");
+  return reading;
 }
 async function startCapture(callback) {
   dotnet = callback;
@@ -29366,11 +29375,11 @@ async function openMini() {
   miniWindow = await window.documentPictureInPicture.requestWindow({ width: 330, height: 440 });
   const doc = miniWindow.document;
   const style = doc.createElement("style");
-  style.textContent = `*{box-sizing:border-box}body{margin:0;padding:9px;background:#eff6fc;color:#1c3047;font:12px system-ui,"Microsoft YaHei",sans-serif}header{display:flex;align-items:center;gap:7px;margin-bottom:9px}header h1{font-size:13px;margin:0;flex:1;overflow:hidden;white-space:nowrap}header time{font-size:11px;color:#667b90}.section{border-bottom:1px solid #dbe5ec;padding:7px 0}.label{font-size:11px;color:#71869a}.live{font-size:20px;color:#f16621;font-weight:700;line-height:1.35}.progress{height:8px;background:#dbe6ee;border:1px solid #bdcbd5;border-radius:3px;margin-top:6px;overflow:hidden}.progress div{height:100%;background:#eaa331;width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{min-width:0}.metric label{display:block;color:#71869a;font-size:11px}.metric strong{display:block;font-size:17px;margin-top:3px;white-space:nowrap;letter-spacing:-.5px}.metric.rate strong{color:#f16621}.eta{font-size:16px;font-weight:700;margin-top:4px}.controls{padding-top:8px}.check{display:flex;align-items:center;gap:4px;font-size:11px}.actions{display:flex;gap:6px;margin-top:8px}button{font:inherit;cursor:pointer;border:1px solid #b8cbd8;background:#fff;color:#2382b7;padding:4px 8px;border-radius:3px}#mini-toggle{color:#d68710;border-color:#e7c788}#mini-discard{width:100%;border-color:#df9a9a;color:#b84632}`;
+  style.textContent = `*{box-sizing:border-box}body{margin:0;padding:9px;background:#eff6fc;color:#1c3047;font:12px system-ui,"Microsoft YaHei",sans-serif}header{display:flex;align-items:center;gap:7px;margin-bottom:9px}header h1{font-size:13px;margin:0;flex:1;overflow:hidden;white-space:nowrap}header time{font-size:11px;color:#667b90}.section{border-bottom:1px solid #dbe5ec;padding:7px 0}.label{font-size:11px;color:#71869a}.live{font-size:20px;color:#f16621;font-weight:700;line-height:1.35}.progress{height:8px;background:#dbe6ee;border:1px solid #bdcbd5;border-radius:3px;margin-top:6px;overflow:hidden}.progress div{height:100%;background:#eaa331;width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{min-width:0}.metric label{display:block;color:#71869a;font-size:11px}.metric strong{display:block;font-size:17px;margin-top:3px;white-space:nowrap;letter-spacing:-.5px}.metric.rate strong{color:#f16621}.eta{font-size:16px;font-weight:700;margin-top:4px}.controls{padding-top:8px}.check{display:flex;align-items:center;gap:4px;font-size:11px}.actions{display:flex;gap:6px;margin-top:8px}button{font:inherit;cursor:pointer;border:1px solid #b8cbd8;background:#fff;color:#2382b7;padding:4px 8px;border-radius:3px}#mini-toggle{color:#d68710;border-color:#e7c788}#mini-restart{width:100%;border-color:#df9a9a;color:#b84632}`;
   doc.head.append(style);
-  doc.body.innerHTML = `<header><h1>\u25CF <span id="mini-status">\u7B49\u5F85\u8BB0\u5F55</span></h1><time id="mini-duration">00:00:00</time><button id="mini-toggle">\u5F00\u59CB</button></header><div class="section"><div class="label">\u5B9E\u65F6\u7ECF\u9A8C / \u5C0F\u65F6\uFF08\u8FD1 1 \u5206\u949F\uFF09</div><div class="live" id="mini-recent">\u91C7\u6837\u4E2D</div></div><div class="section"><div class="label">\u5F53\u524D\u7B49\u7EA7\u8FDB\u5EA6 <span id="mini-level">--</span></div><strong id="mini-progress-text">-- / --</strong><div class="progress"><div id="mini-progress"></div></div></div><div class="section grid"><div class="metric rate"><label>\u7ECF\u9A8C / \u5C0F\u65F6</label><strong id="mini-average">0</strong></div><div class="metric rate"><label>\u91D1\u5E01 / \u5C0F\u65F6</label><strong id="mini-gold-rate">--</strong></div></div><div class="section grid"><div class="metric"><label>\u672C\u6B21\u7ECF\u9A8C</label><strong id="mini-gain">0</strong></div><div class="metric"><label>\u672C\u6B21\u91D1\u5E01</label><strong id="mini-gold">--</strong></div></div><div class="section"><div class="label">\u9884\u8BA1\u5347\u7EA7</div><div class="eta" id="mini-estimate">\u91C7\u6837\u4E2D</div></div><div class="controls"><label class="check"><input id="mini-alert" type="checkbox">\u795E\u5723\u7948\u7977\u8BED\u97F3\u63D0\u9192</label><div class="actions"><button id="mini-discard">\u653E\u5F03\u672C\u6B21\u8BB0\u5F55</button></div></div>`;
+  doc.body.innerHTML = `<header><h1>\u25CF <span id="mini-status">\u7B49\u5F85\u8BB0\u5F55</span></h1><time id="mini-duration">00:00:00</time><button id="mini-toggle">\u5F00\u59CB</button></header><div class="section"><div class="label">\u5B9E\u65F6\u7ECF\u9A8C / \u5C0F\u65F6\uFF08\u8FD1 1 \u5206\u949F\uFF09</div><div class="live" id="mini-recent">\u91C7\u6837\u4E2D</div></div><div class="section"><div class="label">\u5F53\u524D\u7B49\u7EA7\u8FDB\u5EA6 <span id="mini-level">--</span></div><strong id="mini-progress-text">-- / --</strong><div class="progress"><div id="mini-progress"></div></div></div><div class="section grid"><div class="metric rate"><label>\u7ECF\u9A8C / \u5C0F\u65F6</label><strong id="mini-average">0</strong></div><div class="metric rate"><label>\u91D1\u5E01 / \u5C0F\u65F6</label><strong id="mini-gold-rate">--</strong></div></div><div class="section grid"><div class="metric"><label>\u672C\u6B21\u7ECF\u9A8C</label><strong id="mini-gain">0</strong></div><div class="metric"><label>\u672C\u6B21\u91D1\u5E01</label><strong id="mini-gold">--</strong></div></div><div class="section"><div class="label">\u9884\u8BA1\u5347\u7EA7</div><div class="eta" id="mini-estimate">\u91C7\u6837\u4E2D</div></div><div class="controls"><label class="check"><input id="mini-alert" type="checkbox">\u795E\u5723\u7948\u7977\u8BED\u97F3\u63D0\u9192</label><div class="actions"><button id="mini-restart">\u91CD\u65B0\u5F00\u59CB</button></div></div>`;
   doc.getElementById("mini-toggle").onclick = () => dotnet.invokeMethodAsync("OnMiniToggle");
-  doc.getElementById("mini-discard").onclick = () => dotnet.invokeMethodAsync("OnMiniDiscard");
+  doc.getElementById("mini-restart").onclick = () => dotnet.invokeMethodAsync("OnMiniRestart");
   doc.getElementById("mini-alert").onchange = (e) => dotnet.invokeMethodAsync("OnMiniAlertChanged", e.target.checked);
   miniWindow.addEventListener("pagehide", () => {
     miniWindow = null;
@@ -29389,12 +29398,14 @@ function updateMini(data) {
     "mini-gold-rate": data.goldRate,
     "mini-estimate": data.estimate,
     "mini-progress-text": data.progressText,
-    "mini-status": data.running ? "\u8BB0\u5F55\u4E2D" : "\u7B49\u5F85\u8BB0\u5F55"
+    "mini-status": data.restarting ? "\u91CD\u65B0\u8BC6\u522B\u4E2D" : data.running ? "\u8BB0\u5F55\u4E2D" : data.paused ? "\u5DF2\u6682\u505C" : "\u7B49\u5F85\u8BB0\u5F55"
   })) doc.getElementById(id2).textContent = text;
   doc.getElementById("mini-progress").style.width = `${Math.max(0, Math.min(100, data.progress || 0))}%`;
   doc.getElementById("mini-alert").checked = !!data.alert;
-  doc.getElementById("mini-toggle").textContent = data.running ? "\u7ED3\u675F" : "\u5F00\u59CB";
-  doc.getElementById("mini-discard").hidden = !data.running;
+  doc.getElementById("mini-toggle").textContent = data.running ? "\u6682\u505C" : data.paused ? "\u7EE7\u7EED" : "\u5F00\u59CB";
+  doc.getElementById("mini-toggle").disabled = !!data.restarting;
+  doc.getElementById("mini-restart").textContent = data.restarting ? "\u91CD\u65B0\u8BC6\u522B\u4E2D\u2026" : "\u91CD\u65B0\u5F00\u59CB";
+  doc.getElementById("mini-restart").disabled = !!data.restarting;
 }
 function speakPrayer() {
   if (!alertEnabled || !("speechSynthesis" in window)) return;
@@ -29422,6 +29433,7 @@ export {
   digitCanvases,
   dispose,
   openMini,
+  scanFresh,
   selectRegion,
   setAlertEnabled,
   speakPrayer,

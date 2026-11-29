@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "MapleExpTracker.Browser",
   "resources": {
-    "hash": "sha256-dKVrToKo8MDDjhNTEwxIVO12H9EFQyRQ46euGa2Uio4=",
+    "hash": "sha256-O+HQdhy0dw9Vs0ISOFMmceio56sdzhkolopiXfIsw24=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-JTswf4CBcNmmrTGm6DppxYNII8GVEmbA3iXD3bU1fcA="
     },
@@ -42,12 +42,12 @@
       "System.Net.Primitives.wasm": "sha256-e/FRrq8K5uI/WtJJAZiOzJ71aAgUdB4aH74jBeNo1tU=",
       "System.Private.Uri.wasm": "sha256-h8wZUgL4J9hcET46vdKl+o1C4VXaRQ//n4ONjow1qGk=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-DULJu14lGQc7C7DxyRI1i5BO8ia1LvL3ZWxnAIssgII=",
-      "System.Runtime.wasm": "sha256-VzO0EhOZcKVQL9LXNHGEp1O8LZczIYusnrNpEJ7/+ig=",
+      "System.Runtime.wasm": "sha256-YSmHesRi/zuCacqlSps6MJiQrh97R3NgR+bMEBcrMWk=",
       "System.Text.Encodings.Web.wasm": "sha256-9CyjWaRI9j0iLdPLfh107N4NBtsU3TOB7kc7jdBfDnM=",
       "System.Text.Json.wasm": "sha256-64vKjdy70KifiAC4GySQXOddVtlSH4tOOVU2CaNwYl0=",
       "System.Text.RegularExpressions.wasm": "sha256-Ip4DNeoitRlCBTkRTI5pT+fjQ/hEJzfiF+vk+bnJPgc=",
-      "System.Private.CoreLib.wasm": "sha256-X41y9Y21CgTrscD3pmKPEDhcbCSL/c8xiGJfLC2MNok=",
-      "MapleExpTracker.Browser.wasm": "sha256-ilON2/oTKxNlEhsUbSjlS03sUgSEnXCW3TEoB4v0p74="
+      "System.Private.CoreLib.wasm": "sha256-w7TsjmaIml4mHK/nZ9jGWheUUMWmO8sp3Sdsg0/ypHM=",
+      "MapleExpTracker.Browser.wasm": "sha256-GxEUaop28kfvnRhTyLcB48Y6oOavvv0lucQ+Vz5Xh6E="
     }
   },
   "cacheBootResources": true,
